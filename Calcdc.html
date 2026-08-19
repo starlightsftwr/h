@@ -1,0 +1,574 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MacOS Blocky Calc</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-color: #000000;
+            --primary: #4651e3;
+            --primary-hover: #3741c9;
+            --primary-light: #656ee8;
+            --red: #ff5f56;
+            --red-border: #e0443e;
+            --yellow: #ffbd2e;
+            --yellow-border: #dea123;
+            --green: #27c93f;
+            --green-border: #1fa332;
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #ffffff;
+            font-family: var(--font-sans);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(70, 81, 227, 0.12) 0%, transparent 60%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            padding-top: 4.5rem;
+            user-select: none;
+        }
+
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(10, 10, 15, 0.9);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(70, 81, 227, 0.3);
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 50;
+        }
+
+        .traffic-lights {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+        }
+
+        .traffic-dot {
+            width: 1rem;
+            height: 1rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            outline: none;
+        }
+
+        .traffic-dot:hover {
+            transform: scale(1.1);
+        }
+
+        .traffic-dot:active {
+            transform: scale(0.95);
+        }
+
+        .dot-red {
+            background-color: var(--red);
+            border-color: var(--red-border);
+        }
+        .dot-red:hover {
+            background-color: var(--red-border);
+        }
+
+        .dot-yellow {
+            background-color: var(--yellow);
+            border-color: var(--yellow-border);
+        }
+        .dot-yellow:hover {
+            background-color: var(--yellow-border);
+        }
+
+        .dot-green {
+            background-color: var(--green);
+            border-color: var(--green-border);
+        }
+        .dot-green:hover {
+            background-color: var(--green-border);
+        }
+
+        .dot-icon {
+            width: 0.625rem;
+            height: 0.625rem;
+            color: rgba(0, 0, 0, 0.8);
+        }
+
+        .center-badge {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            color: #9ca3af;
+        }
+
+        @media (min-width: 640px) {
+            .center-badge {
+                display: flex;
+            }
+        }
+
+        .badge-pill {
+            padding: 0.125rem 0.625rem;
+            border-radius: 9999px;
+            background-color: #12121a;
+            border: 1px solid rgba(70, 81, 227, 0.4);
+            color: var(--primary-light);
+        }
+
+        .calc-wrapper {
+            width: 100%;
+            max-width: 380px;
+            padding: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .calc-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .calc-screen {
+            background-color: #000000;
+            border: 2px solid var(--primary);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            box-shadow: 4px 4px 0px 0px var(--primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            text-align: right;
+            min-height: 110px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent, rgba(70, 81, 227, 0.05), transparent);
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        .calc-history {
+            font-size: 0.75rem;
+            font-family: var(--font-mono);
+            color: #9ca3af;
+            height: 1.25rem;
+            overflow-x: auto;
+            white-space: nowrap;
+            margin-bottom: 0.25rem;
+            letter-spacing: 0.05em;
+            opacity: 0.8;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .calc-history::-webkit-scrollbar,
+        .calc-display::-webkit-scrollbar {
+            display: none;
+        }
+
+        .calc-display {
+            font-size: 2.25rem;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -0.025em;
+            overflow-x: auto;
+            white-space: nowrap;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.625rem;
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .btn {
+            padding: 0.875rem 0.5rem;
+            border-radius: 0.75rem;
+            font-family: var(--font-mono);
+            font-size: 1.125rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 2px solid transparent;
+            box-shadow: 4px 4px 0px 0px #000000;
+            transition: all 0.08s ease-in-out;
+            outline: none;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn:active {
+            transform: translate(3px, 3px);
+            box-shadow: 1px 1px 0px 0px currentColor;
+        }
+
+        .btn-ac {
+            background-color: #1a1a26;
+            color: var(--red);
+            border-color: var(--red);
+        }
+        .btn-ac:hover {
+            background-color: var(--red);
+            color: #000000;
+        }
+
+        .btn-fn {
+            background-color: #1a1a26;
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+        .btn-fn:hover {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-op {
+            background-color: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+        .btn-op:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+
+        .btn-num {
+            background-color: #12121a;
+            color: #ffffff;
+            border-color: #1f2937;
+        }
+        .btn-num:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-zero {
+            grid-column: span 2;
+            justify-content: flex-start;
+            padding-left: 1.5rem;
+        }
+
+        .btn-eq {
+            background-color: var(--green);
+            color: #000000;
+            font-weight: 800;
+            border-color: var(--green);
+        }
+        .btn-eq:hover {
+            background-color: #20b036;
+            border-color: #20b036;
+        }
+
+        .banner-card {
+            display: block;
+            background-color: #0a0a0f;
+            border: 2px solid var(--primary);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 4px 4px 0px 0px var(--primary);
+            position: relative;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            text-decoration: none;
+        }
+
+        .banner-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 6px 6px 0px 0px var(--primary);
+        }
+
+        .banner-img {
+            width: 100%;
+            height: auto;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.3s ease;
+        }
+
+        .banner-card:hover .banner-img {
+            transform: scale(1.02);
+        }
+
+        .banner-overlay {
+            position: absolute;
+            inset: 0;
+            background-color: rgba(70, 81, 227, 0.1);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            pointer-events: none;
+        }
+
+        .banner-card:hover .banner-overlay {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="top-bar">
+        <div class="traffic-lights">
+            <a 
+                href="https://discord.gg/699KvbxGaQ" 
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Join Discord"
+                class="traffic-dot dot-red">
+                <svg class="dot-icon" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.093.252-.19.373-.287a.074.074 0 0 1 .077-.01c3.927 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.009c.12.098.246.195.373.288a.077.077 0 0 1-.006.127c-.598.349-1.225.648-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                </svg>
+            </a>
+            
+            <button 
+                onclick="clearCalc()" 
+                title="Reset Calculator"
+                class="traffic-dot dot-yellow">
+                <svg class="dot-icon" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-6 14h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V7h2v2zm4 8h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V7h2v2zM7 7h2v2H7V7zm0 4h2v2H7v-2zm0 4h2v2H7v-2z"/>
+                </svg>
+            </button>
+            
+            <button 
+                onclick="goHome()" 
+                title="Take me Home"
+                class="traffic-dot dot-green">
+                <svg class="dot-icon" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="center-badge">
+            <span class="badge-pill">macOS Calc</span>
+        </div>
+    </header>
+
+    <main class="calc-wrapper">
+        <div class="calc-content">
+            
+            <div class="calc-screen">
+                <div class="scanlines"></div>
+                <div id="calc-history" class="calc-history"></div>
+                <div id="calc-display" class="calc-display">0</div>
+            </div>
+
+            <div class="keypad-grid">
+                <button onclick="clearCalc()" class="btn btn-ac">AC</button>
+                <button onclick="toggleSign()" class="btn btn-fn">+/-</button>
+                <button onclick="appendOperator('%')" class="btn btn-fn">%</button>
+                <button onclick="appendOperator('/')" class="btn btn-op">÷</button>
+
+                <button onclick="appendNumber('7')" class="btn btn-num">7</button>
+                <button onclick="appendNumber('8')" class="btn btn-num">8</button>
+                <button onclick="appendNumber('9')" class="btn btn-num">9</button>
+                <button onclick="appendOperator('*')" class="btn btn-op">×</button>
+
+                <button onclick="appendNumber('4')" class="btn btn-num">4</button>
+                <button onclick="appendNumber('5')" class="btn btn-num">5</button>
+                <button onclick="appendNumber('6')" class="btn btn-num">6</button>
+                <button onclick="appendOperator('-')" class="btn btn-op">-</button>
+
+                <button onclick="appendNumber('1')" class="btn btn-num">1</button>
+                <button onclick="appendNumber('2')" class="btn btn-num">2</button>
+                <button onclick="appendNumber('3')" class="btn btn-num">3</button>
+                <button onclick="appendOperator('+')" class="btn btn-op">+</button>
+
+                <button onclick="appendNumber('0')" class="btn btn-num btn-zero">0</button>
+                <button onclick="appendDecimal()" class="btn btn-num">.</button>
+                <button onclick="calculateResult()" class="btn btn-eq">=</button>
+            </div>
+
+            <a href="https://discord.gg/699KvbxGaQ" target="_blank" rel="noopener noreferrer" class="banner-card">
+                <img 
+                    src="https://files.catbox.moe/y4p125.png" 
+                    alt="Discord Community Banner" 
+                    class="banner-img"
+                    onerror="this.onerror=null; this.parentElement.style.display='none';"
+                />
+                <div class="banner-overlay"></div>
+            </a>
+        </div>
+    </main>
+
+    <script>
+        let currentInput = '0';
+        let previousInput = '';
+        let operator = null;
+        let resetNext = false;
+
+        function updateDisplay() {
+            const displayEl = document.getElementById('calc-display');
+            const historyEl = document.getElementById('calc-history');
+            
+            displayEl.textContent = currentInput;
+            if (operator && previousInput) {
+                let opSymbol = operator;
+                if (operator === '*') opSymbol = '×';
+                if (operator === '/') opSymbol = '÷';
+                historyEl.textContent = `${previousInput} ${opSymbol}`;
+            } else {
+                historyEl.textContent = '';
+            }
+        }
+
+        function appendNumber(num) {
+            if (currentInput === '0' || resetNext) {
+                currentInput = num;
+                resetNext = false;
+            } else {
+                if (currentInput.length < 12) {
+                    currentInput += num;
+                }
+            }
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (resetNext) {
+                currentInput = '0.';
+                resetNext = false;
+            } else if (!currentInput.includes('.')) {
+                currentInput += '.';
+            }
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            if (currentInput !== '0') {
+                if (currentInput.startsWith('-')) {
+                    currentInput = currentInput.slice(1);
+                } else {
+                    currentInput = '-' + currentInput;
+                }
+                updateDisplay();
+            }
+        }
+
+        function appendOperator(op) {
+            if (operator && !resetNext) {
+                calculateResult();
+            }
+            previousInput = currentInput;
+            operator = op;
+            resetNext = true;
+            updateDisplay();
+        }
+
+        function calculateResult() {
+            if (!operator || !previousInput) return;
+            
+            let prev = parseFloat(previousInput);
+            let current = parseFloat(currentInput);
+            let result = 0;
+            
+            if (isNaN(prev) || isNaN(current)) return;
+            
+            switch (operator) {
+                case '+':
+                    result = prev + current;
+                    break;
+                case '-':
+                    result = prev - current;
+                    break;
+                case '*':
+                    result = prev * current;
+                    break;
+                case '/':
+                    if (current === 0) {
+                        currentInput = 'Error';
+                        operator = null;
+                        previousInput = '';
+                        resetNext = true;
+                        updateDisplay();
+                        return;
+                    }
+                    result = prev / current;
+                    break;
+                case '%':
+                    result = prev % current;
+                    break;
+            }
+            
+            result = Math.round(result * 10000000) / 10000000;
+            currentInput = result.toString();
+            operator = null;
+            previousInput = '';
+            resetNext = true;
+            updateDisplay();
+        }
+
+        function clearCalc() {
+            currentInput = '0';
+            previousInput = '';
+            operator = null;
+            resetNext = false;
+            updateDisplay();
+        }
+
+        function goHome() {
+            window.location.href = '/';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
+            if (e.key === '.') appendDecimal();
+            if (e.key === '+') appendOperator('+');
+            if (e.key === '-') appendOperator('-');
+            if (e.key === '*') appendOperator('*');
+            if (e.key === '/') { e.preventDefault(); appendOperator('/'); }
+            if (e.key === '%') appendOperator('%');
+            if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calculateResult(); }
+            if (e.key === 'Backspace') {
+                if (currentInput.length > 1) {
+                    currentInput = currentInput.slice(0, -1);
+                } else {
+                    currentInput = '0';
+                }
+                updateDisplay();
+            }
+            if (e.key === 'Escape') clearCalc();
+        });
+    </script>
+</body>
+</html>
