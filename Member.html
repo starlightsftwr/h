@@ -1,0 +1,369 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discord Goal Tracker</title>
+    <!-- Google Fonts for a clean look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Base Styles */
+        :root {
+            --bg-color: #000000;
+            --card-color: #000000;
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+            --accent-primary: #4451E3;
+            --border-radius: 0px;
+            --red: #ff5f56;
+            --red-border: #e0443e;
+            --yellow: #ffbd2e;
+            --yellow-border: #dea123;
+            --green: #27c93f;
+            --green-border: #1fa332;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 80px 20px 20px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Card Component */
+        .card {
+            background-color: var(--card-color);
+            padding: 24px;
+            border-radius: var(--border-radius);
+            border: 1px solid #333333;
+            border-left: 4px solid var(--accent-primary);
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        p {
+            margin: 0 0 15px 0;
+            line-height: 1.5;
+        }
+
+        /* Tracker Specifics */
+        .big-number {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+            margin: 10px 0;
+        }
+
+        .progress-container {
+            background-color: #222222;
+            border-radius: var(--border-radius);
+            height: 20px;
+            width: 100%;
+            overflow: hidden;
+            margin-bottom: 10px;
+            border: 1px solid #444444;
+        }
+
+        .progress-bar {
+            background-color: var(--accent-primary);
+            height: 100%;
+            width: 0%; /* Set dynamically */
+            transition: width 0.5s ease;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Banner Link */
+        .banner-link {
+            display: block;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            border: 1px solid #333333;
+            transition: opacity 0.2s;
+            margin-bottom: 20px;
+        }
+        
+        .banner-link:hover {
+            opacity: 0.85;
+        }
+
+        .banner-img {
+            width: 100%;
+            display: block;
+        }
+
+        /* Settings Area */
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 8px;
+            border-radius: var(--border-radius);
+            border: 1px solid #444444;
+            background-color: #000000;
+            color: white;
+            box-sizing: border-box;
+        }
+        
+        .input-group input:focus {
+             outline: none;
+             border-color: var(--accent-primary);
+        }
+
+        .highlight {
+            color: var(--accent-primary);
+            font-weight: bold;
+        }
+
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(10, 10, 15, 0.9);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(70, 81, 227, 0.3);
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 50;
+        }
+
+        .traffic-lights {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+        }
+
+        .traffic-dot {
+            width: 1rem;
+            height: 1rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            outline: none;
+            padding: 0;
+        }
+
+        .traffic-dot:hover {
+            transform: scale(1.1);
+        }
+
+        .traffic-dot:active {
+            transform: scale(0.95);
+        }
+
+        .dot-red {
+            background-color: var(--red);
+            border-color: var(--red-border);
+        }
+        .dot-red:hover {
+            background-color: var(--red-border);
+        }
+
+        .dot-yellow {
+            background-color: var(--yellow);
+            border-color: var(--yellow-border);
+        }
+        .dot-yellow:hover {
+            background-color: var(--yellow-border);
+        }
+
+        .dot-green {
+            background-color: var(--green);
+            border-color: var(--green-border);
+        }
+        .dot-green:hover {
+            background-color: var(--green-border);
+        }
+
+        .dot-icon {
+            width: 0.625rem;
+            height: 0.625rem;
+            color: rgba(0, 0, 0, 0.8);
+        }
+
+        .center-badge {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            color: #9ca3af;
+        }
+
+        @media (min-width: 640px) {
+            .center-badge {
+                display: flex;
+            }
+        }
+
+        .badge-pill {
+            padding: 0.125rem 0.625rem;
+            border-radius: 9999px;
+            background-color: #12121a;
+            border: 1px solid rgba(70, 81, 227, 0.4);
+            color: #656ee8;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="traffic-lights">
+            <a 
+                href="https://discord.gg/NXjhMh2dPC" 
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Join Discord"
+                class="traffic-dot dot-red">
+                <svg class="dot-icon" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.093.252-.19.373-.287a.074.074 0 0 1 .077-.01c3.927 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.009c.12.098.246.195.373.288a.077.077 0 0 1-.006.127c-.598.349-1.225.648-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                </svg>
+            </a>
+            
+            <button 
+                title="Minimize (Inactive)"
+                class="traffic-dot dot-yellow">
+                <svg class="dot-icon" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-6 14h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V7h2v2zm4 8h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V7h2v2zM7 7h2v2H7V7zm0 4h2v2H7v-2zm0 4h2v2H7v-2z"/>
+                </svg>
+            </button>
+            
+            <a 
+                href="https://starlightsftwr.github.io/h/calc1.html"
+                title="Open Calculator"
+                class="traffic-dot dot-green">
+                <svg class="dot-icon" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                </svg>
+            </a>
+        </div>
+
+        <div class="center-badge">
+            <span class="badge-pill">Goal Tracker</span>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <!-- Tracker with Banner Inside -->
+        <div class="card text-center" style="text-align: center;">
+            <a href="https://discord.gg/NXjhMh2dPC" target="_blank" class="banner-link">
+                <img src="https://files.catbox.moe/y4p125.png" alt="Join Our Discord" class="banner-img">
+            </a>
+            <h2 style="margin-top: 20px;">Member Count</h2>
+            
+            <div class="progress-container" style="margin-top: 20px;">
+                <div class="progress-bar" id="progress-fill"></div>
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <span id="display-needed" style="font-size: 1.5rem; font-weight: 700; color: var(--accent-primary);">0</span>
+                <span style="color: var(--text-muted); font-size: 0.9rem; margin-left: 5px;">needed!</span>
+            </div>
+            
+            <div class="stats-row">
+                <span id="display-current">Current: 101</span>
+                <span id="display-goal">Goal: 1000</span>
+            </div>
+        </div>
+
+        <!-- Fact Sheet -->
+        <div class="card">
+            <h2>Fact Sheet</h2>
+            <p>Everyone must invite <span class="highlight" id="display-daily-invites">0</span> people per day to reach the goal in <span id="display-days">30</span> days.</p>
+        </div>
+
+        <!-- Configurator -->
+        <div class="card">
+            <h2>Settings</h2>
+            <div class="input-group">
+                <label>Goal:</label>
+                <input type="number" id="input-goal" value="1000" onchange="calculateStats()">
+            </div>
+            <div class="input-group">
+                <label>Days Remaining:</label>
+                <input type="number" id="input-days" value="30" onchange="calculateStats()">
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Calculate the statistics based on inputs
+        function calculateStats() {
+            // Get values (current members is fixed at 101)
+            let current = 101;
+            let goal = parseInt(document.getElementById('input-goal').value) || 1;
+            let days = parseInt(document.getElementById('input-days').value) || 1;
+
+            // Ensure logic doesn't break
+            if (current > goal) goal = current; 
+            
+            // Calculate needed
+            let needed = goal - current;
+            
+            // Calculate progress percentage
+            let percentage = (current / goal) * 100;
+            
+            // Calculate invites per person per day
+            let dailyInvites = 0;
+            if (current > 0 && days > 0) {
+                dailyInvites = (needed / (current * days)).toFixed(3);
+            }
+
+            // Update the display elements
+            document.getElementById('display-needed').innerText = needed;
+            document.getElementById('display-current').innerText = "Current: " + current;
+            document.getElementById('display-goal').innerText = "Goal: " + goal;
+            document.getElementById('progress-fill').style.width = percentage + "%";
+            
+            document.getElementById('display-days').innerText = days;
+            document.getElementById('display-daily-invites').innerText = dailyInvites;
+        }
+
+        // Run calculation once when page loads
+        window.onload = calculateStats;
+    </script>
+</body>
+</html>
